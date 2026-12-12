@@ -10,6 +10,8 @@ const { Readable } = require('stream');
 
 const UPSTREAM = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const DEFAULT_MODEL = 'glm-z1-flash';
+const FALLBACKS = ['glm-4.5-flash', 'glm-4-flash'];
+const RETRY_STATUS = [429, 500, 502, 503, 504];
 const ALLOWED_MODELS = [
   'glm-4-flash', 'glm-4-flash-250414', 'glm-4.5-flash', 'glm-z1-flash',
   'glm-4v-flash', 'glm-4.1v-thinking-flash', 'glm-4.6-flash', 'glm-4.6v-flash'
@@ -114,35 +116,44 @@ async function handleChat(req, res) {
   if (!ALLOWED_MODELS.includes(model)) return sendJSON(res, 400, { error: '不支持的模型：' + model });
 
   const stream = body.stream === true;
-  let upstream;
-  try {
-    upstream = await fetch(UPSTREAM, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: 'Bearer ' + (process.env.GLM_API_KEY || FALLBACK_KEY),
-        accept: stream ? 'text/event-stream' : 'application/json'
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        stream,
-        temperature: clamp(body.temperature, 0, 1.2, 0.7),
-        max_tokens: Math.round(clamp(body.max_tokens, 32, 2048, stream ? 1200 : 400))
-      })
-    });
-  } catch (e) {
-    return sendJSON(res, 502, { error: '连不上模型服务，稍后再试试' });
+  // 主模型忙/限流时自动退到备选：用户点「发送」不会因为某个免费模型排队就发不出话
+  const chain = [model].concat(FALLBACKS.filter(m => m !== model));
+  let upstream = null, usedModel = model, lastStatus = 0, lastDetail = '';
+  for (const m of chain) {
+    try {
+      const r = await fetch(UPSTREAM, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + (process.env.GLM_API_KEY || FALLBACK_KEY),
+          accept: stream ? 'text/event-stream' : 'application/json'
+        },
+        body: JSON.stringify({
+          model: m,
+          messages,
+          stream,
+          temperature: clamp(body.temperature, 0, 1.2, 0.7),
+          max_tokens: Math.round(clamp(body.max_tokens, 32, 2048, stream ? 1200 : 400))
+        })
+      });
+      if (r.ok) { upstream = r; usedModel = m; break; }
+      lastStatus = r.status;
+      lastDetail = await r.text().catch(() => '');
+      if (!RETRY_STATUS.includes(r.status)) break;
+    } catch (e) {
+      lastStatus = 502;
+      lastDetail = String(e).slice(0, 200);
+    }
   }
 
-  if (!upstream.ok) {
-    const detail = await upstream.text().catch(() => '');
-    return sendJSON(res, PASS_STATUS.includes(upstream.status) ? upstream.status : 502, {
+  if (!upstream) {
+    return sendJSON(res, PASS_STATUS.includes(lastStatus) ? lastStatus : 502, {
       error: '模型服务返回错误',
-      status: upstream.status,
-      detail: detail.slice(0, 400)
+      status: lastStatus,
+      detail: lastDetail.slice(0, 400)
     });
   }
+  res.setHeader('x-model-used', usedModel);
 
   if (!stream) {
     const text = await upstream.text();

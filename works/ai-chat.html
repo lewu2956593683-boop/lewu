@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>乐乌 AI · GLM 对话</title>
+<title>乐乌的 AI · GLM 对话</title>
 <meta name="description" content="乐乌小站的 AI 对话页：智谱 GLM 多模型可选、可测速，回答逐字显示。">
 <meta name="theme-color" content="#faf9f5">
 <script>
@@ -389,7 +389,7 @@
   <div class="side-head">
     <a class="brand" href="../index.html" title="回到乐乌的小站">
       <svg class="mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.105 2 9.927 4.953H.653L2.83 2h9.276z"/><path d="M23.254 19.048 21.078 22h-9.242l2.174-2.952h9.244z"/><path d="M24 2 9.264 22H0L14.736 2H24z"/></svg>
-      乐乌 AI
+      乐乌的 AI
     </a>
   </div>
   <button class="new" id="newBtn" type="button">
@@ -451,7 +451,7 @@
         </h1>
       </section>
       <div class="composer">
-        <textarea id="input" rows="1" placeholder="和乐乌 AI 说点什么…" aria-label="消息"></textarea>
+        <textarea id="input" rows="1" placeholder="和乐乌的 AI 说点什么…" aria-label="消息"></textarea>
         <div class="crow">
           <button class="plus" id="plusBtn" type="button" aria-label="附件" title="附件">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
@@ -889,6 +889,11 @@
         });
       }
       if(!res.body||!res.body.getReader)throw new Error('浏览器不支持流式读取');
+      var used=res.headers.get('x-model-used');
+      if(used&&used!==current){
+        var un=modelOf(used).name||used;
+        toast('「'+modelOf(current).name+'」繁忙，已自动切到 '+un+' 回答');
+      }
       var reader=res.body.getReader(),dec=new TextDecoder(),buf='';
       var dots=bodyEl.querySelector('.dots');
       var ansEl=document.createElement('div');ansEl.className='ans';

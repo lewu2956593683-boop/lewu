@@ -1,0 +1,1 @@
+import{t as e}from"./format-Cu09k-Su.js";function t(t){return{open:()=>{let n=t.resumable();t.ctx.overlay({title:`难度`,tone:`win`,lines:[],actions:[...n?[{label:`✕ 继续`,kind:`secondary`,onPress:()=>t.ctx.overlay(null)}]:[],...t.difficulties.map(n=>({label:e[n.id],kind:`secondary`,onPress:()=>t.onPick(n)}))],hints:[n?`继续上次，或选新难度`:`选一个难度开始`]})}}}export{t};

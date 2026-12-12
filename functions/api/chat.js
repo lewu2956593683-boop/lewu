@@ -6,6 +6,8 @@
 
 const UPSTREAM = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const DEFAULT_MODEL = 'glm-z1-flash';
+const FALLBACKS = ['glm-4.5-flash', 'glm-4-flash'];
+const RETRY_STATUS = [429, 500, 502, 503, 504];
 const ALLOWED_MODELS = [
   'glm-4-flash',      // 免费，默认
   'glm-4-flash-250414',
@@ -67,39 +69,51 @@ export async function onRequestPost({ request, env }) {
   const model = body.model || DEFAULT_MODEL;
   if (!ALLOWED_MODELS.includes(model)) return json({ error: '不支持的模型：' + model }, 400);
 
-  let upstream;
-  try {
-    upstream = await fetch(UPSTREAM, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: 'Bearer ' + key,
-        accept: stream ? 'text/event-stream' : 'application/json'
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        stream,
-        temperature: clamp(body.temperature, 0, 1.2, 0.7),
-        max_tokens: Math.round(clamp(body.max_tokens, 32, 2048, stream ? 1200 : 400))
-      })
-    });
-  } catch (e) {
-    return json({ error: '连不上模型服务，稍后再试试' }, 502);
+  // 主模型忙/限流时自动退到备选，保证「发送」总能有回答
+  const chain = [model].concat(FALLBACKS.filter(m => m !== model));
+  let upstream = null, usedModel = model, lastStatus = 0, lastDetail = '';
+  for (const m of chain) {
+    try {
+      const r = await fetch(UPSTREAM, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + key,
+          accept: stream ? 'text/event-stream' : 'application/json'
+        },
+        body: JSON.stringify({
+          model: m,
+          messages,
+          stream,
+          temperature: clamp(body.temperature, 0, 1.2, 0.7),
+          max_tokens: Math.round(clamp(body.max_tokens, 32, 2048, stream ? 1200 : 400))
+        })
+      });
+      if (r.ok) { upstream = r; usedModel = m; break; }
+      lastStatus = r.status;
+      lastDetail = await r.text().catch(() => '');
+      if (!RETRY_STATUS.includes(r.status)) break;
+    } catch (e) {
+      lastStatus = 502;
+      lastDetail = String(e).slice(0, 200);
+    }
   }
 
-  if (!upstream.ok) {
-    const detail = await upstream.text().catch(() => '');
+  if (!upstream) {
     return json(
-      { error: '模型服务返回错误', status: upstream.status, detail: detail.slice(0, 400) },
-      PASS_STATUS.includes(upstream.status) ? upstream.status : 502
+      { error: '模型服务返回错误', status: lastStatus, detail: lastDetail.slice(0, 400) },
+      PASS_STATUS.includes(lastStatus) ? lastStatus : 502
     );
   }
 
   // 非流式：原样回传 JSON（首页小鲸鱼走这条）
   if (!stream) {
     return new Response(upstream.body, {
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-model-used': usedModel
+      }
     });
   }
 
@@ -108,7 +122,8 @@ export async function onRequestPost({ request, env }) {
     headers: {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
-      'x-accel-buffering': 'no'
+      'x-accel-buffering': 'no',
+      'x-model-used': usedModel
     }
   });
 }
