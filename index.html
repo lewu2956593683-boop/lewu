@@ -18,8 +18,9 @@
 <meta name="twitter:description" content="把日子过成自己喜欢的样子 🍃">
 <meta name="twitter:image" content="https://lewu.pages.dev/avatar.jpg">
 <link rel="canonical" href="https://lewu.pages.dev/">
-<link rel="preload" as="image" href="bg-mobile.webp" media="(max-width:999px)">
+<link rel="preload" as="image" href="wall-summer.webp" media="(max-width:999px)">
 <link rel="preload" as="image" href="bg-desktop.webp" media="(min-width:1000px)">
+<link rel="preload" as="image" href="wall-london.webp" media="(min-width:1000px)">
 <script>
   /* 音频优先：趁 CSS 还没解析完就把《无仙》放进下载队列，进站更快出声。
      播放器后面直接复用 window.__bgm，不会重复下载。 */
@@ -40,6 +41,8 @@
 <script>
   /* 首屏主题：默认进「墨夜」。这段必须在 CSS 之前跑完，
      否则没存过主题的新访客会先看到一帧浅色再跳成深色（闪屏）。 */
+  /* 标记 JS 可用：只有这时才给正文做入场动画，否则默认直接可见（截图/预览/JS 失败都不留空白） */
+  document.documentElement.classList.add('js');
   try{
     var _t=localStorage.getItem('theme')||'moye';
     if(_t==='light')_t='qiwu';
@@ -50,26 +53,35 @@
     document.documentElement.setAttribute('data-theme','moye');
     document.documentElement.classList.add('dark');
   }
-  /* 壁纸默认「云之门」，也提前挂上，避免进站后从照片闪一下再变。
+  /* 壁纸默认：电脑「伦敦雨」、手机「云之门」，提前挂上避免进站闪一下。
      两张竖版手机壁纸在电脑上直接跳过（不然裁切很难看） */
   try{
-    var _b=localStorage.getItem('lewu_bg2')||'wall-cloud';
-    if((_b==='wall-cloudcut'||_b==='wall-anime')&&window.matchMedia('(min-width:1000px)').matches)_b='wall-cloud';
+    var _wide=window.matchMedia('(min-width:1000px)').matches;
+    var _b=localStorage.getItem('lewu_bg4')||(_wide?'wall-london':'wall-summer');
+    if((_b==='wall-cloudcut'||_b==='wall-anime'||_b==='wall-summer')&&_wide)_b='wall-london';
     if(_b!=='photo')document.documentElement.setAttribute('data-bg',_b);
   }catch(e){
-    document.documentElement.setAttribute('data-bg','wall-cloud');
+    document.documentElement.setAttribute('data-bg','wall-london');
   }
 </script>
 <style>
+  /* 正文拉丁字形与对话页统一：VDSans = Hanken Grotesk 子集（OFL 1.1，见 fonts/OFL.txt） */
+  @font-face{font-family:'VDSans';src:url('fonts/vdsans-400.woff2') format('woff2');
+    font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'VDSans';src:url('fonts/vdsans-500.woff2') format('woff2');
+    font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'VDSans';src:url('fonts/vdsans-600.woff2') format('woff2');
+    font-weight:600;font-style:normal;font-display:swap}
   /* 颜色变量不使用 @property 注册：不注册则 var() 切换时"跳变"一次到位，
      避免 9 个变量逐帧插值导致几十个元素同时重绘（主题切换卡顿的主因）。
      平滑观感由 body::before 单元素的 opacity 淡出承担，成本极低 */
   :root{
-    --bg1:#dff3f1; --bg2:#e8e3fb; --bg3:#fdeef4;
+    --bg1:#f5f8f7; --bg2:#f0f3f9; --bg3:#f8f5f7;
     --ink:#2b3a4a; --ink-2:#5c6b7a;
-    --glass:rgba(255,255,255,.42);
-    --glass-bd:rgba(255,255,255,.65);
+    --glass:rgba(255,255,255,.66);
+    --glass-bd:rgba(255,255,255,.88);
     --acc:#5aa9a0; --acc2:#8b7fd4; --ds:#4d6bfe; /* DeepSeek 官方品牌蓝 */
+    --aurora:linear-gradient(120deg,#4fc3b4 0%,#6f9bff 52%,#b983f0 100%); /* 品牌极光渐变 */
     --mp-ico:#35485c; /* 播放控件的图标色：浅色主题用深色线条保证可读 */
     --gm-card:rgba(255,255,255,.52); --gm-card-bd:rgba(255,255,255,.72); --gm-card-hover:rgba(255,255,255,.82);
     --ge-tile:rgba(255,255,255,.55);
@@ -82,7 +94,7 @@
   html.switching body::before{transition:opacity .7s ease!important}
   html{scroll-behavior:smooth}
   body{
-    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    font-family:"VDSans",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
     color:var(--ink);
     min-height:100vh;
     overflow-x:hidden;
@@ -167,7 +179,7 @@
   /* 随机一言 */
   .hero .quote{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:12.5px;color:var(--ink-2);opacity:.92;cursor:pointer;user-select:none;transition:color .3s ease;}
   .hero .quote:hover{opacity:1}
-  .hero .quote .qi{font-size:13px;line-height:1;}
+  .hero .quote .qi{display:none}
   .hero .quote .qt{max-width:min(330px,72vw);}
   .hero .quote .qs{opacity:.68;font-size:11px;}
   .hero .quote.popq{animation:quoteIn .5s cubic-bezier(.34,1.56,.64,1);}
@@ -196,6 +208,7 @@
   .card:hover{transform:translateY(-3px);box-shadow:0 18px 48px rgba(80,120,140,.16),inset 0 1px 0 rgba(255,255,255,.75);}
   /* 卡片内标题：原来是 margin-top 44px，等于每张卡都被顶出一条空白，改为贴顶 */
   .sec-title{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:19px;font-weight:700;letter-spacing:1px;}
+  .sec-title::before{content:"";flex:none;width:4px;height:18px;border-radius:2px;background:var(--aurora);}
   .sec-title::before{content:"";width:7px;height:20px;border-radius:4px;background:linear-gradient(180deg,var(--acc),var(--acc2));}
 
   /* 关于 */
@@ -224,30 +237,34 @@
   .work-item:last-child{margin-bottom:0}
   .work-item .wm{font-weight:600;font-size:14px;margin-bottom:4px;color:var(--ink);}
   .work-item .wd{font-size:12.5px;color:var(--ink-2);line-height:1.7;}
-  .wb{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:.3px;
-    color:var(--acc);background:var(--glass);border:1px solid var(--glass-bd);vertical-align:1px;line-height:1.5;
-    transition:color .5s ease,border-color .5s ease;}
+  .wb{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:500;
+    letter-spacing:.02em;color:var(--ink-2);background:rgba(130,145,160,.13);
+    vertical-align:1.5px;line-height:1.5;}
   /* ===== 网页区：紧凑小卡片 ===== */
-  .webzone{margin-top:20px;padding-top:18px;border-top:1px solid rgba(127,216,205,.22);}
+  .webzone{margin-top:30px;padding:20px;border-radius:18px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);}
   .wz-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:12px;}
   .wz-head h3{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--ink);}
-  .wz-head .wz-note{font-size:11px;color:var(--ink-2);opacity:.75;line-height:1.6;}
+  .wz-head .wz-note{font-size:12px;color:var(--ink-2);line-height:1.6;}
   .wz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
   .wz-card{position:relative;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;
     text-decoration:none;background:var(--glass);border:1px solid var(--glass-bd);
     transition:transform .18s ease,background .3s ease,box-shadow .3s ease,border-color .3s ease;}
   .wz-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(70,110,130,.16);border-color:rgba(127,216,205,.45);}
   .wz-card:active{transform:scale(.985)}
-  .wz-ic{flex:0 0 38px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;
-    background:linear-gradient(135deg,var(--c1,#5aa9a0),var(--c2,#8b7fd4));
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px rgba(40,60,80,.18);}
+  .wz-ic{flex:0 0 38px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    color:var(--ink-2);background:var(--glass);border:1px solid var(--glass-bd);
+    transition:color .2s ease,border-color .2s ease;}
+  .wz-ic svg{width:20px;height:20px;display:block}
+  .wz-card:hover .wz-ic{color:var(--acc);border-color:rgba(127,216,205,.5)}
   .wz-meta{flex:1;min-width:0;display:flex;flex-direction:column;}
   .wz-meta b{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .wz-meta i{font-style:normal;font-size:10.5px;line-height:1.55;color:var(--ink-2);margin-top:2px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .wz-head .wz-src{padding:1px 8px;border-radius:999px;font-size:9.5px;line-height:1.6;letter-spacing:.5px;
     color:var(--acc2);border:1px solid rgba(139,127,212,.32);background:rgba(139,127,212,.12);}
-  .wz-go{flex:none;font-size:11px;color:var(--ink-2);opacity:.45;transition:opacity .2s,transform .2s;}
+  .wz-go{flex:none;display:flex;color:var(--ink-2);opacity:.45;transition:opacity .2s,transform .2s;}
+  .wz-go svg{width:13px;height:13px;display:block}
   .wz-card:hover .wz-go{opacity:.8;transform:translate(1px,-1px);}
   /* 最后一张落单时横向拉满，和上面两排左右都对齐 */
   .wz-card:last-child:nth-child(3n+1){grid-column:1/-1}
@@ -260,7 +277,8 @@
     .webzone{margin-top:16px;padding-top:14px;}
     .wz-grid{gap:8px;}
     .wz-card{padding:9px;gap:8px;border-radius:12px;}
-    .wz-ic{flex:0 0 32px;width:32px;height:32px;font-size:16px;border-radius:9px;}
+    .wz-ic{flex:0 0 32px;width:32px;height:32px;border-radius:9px;}
+    .wz-ic svg{width:17px;height:17px}
     .wz-meta b{font-size:11.5px;}
     .wz-meta i{font-size:9.5px;line-height:1.5;margin-top:1px;}
     .wz-go{display:none;}
@@ -270,14 +288,16 @@
   }
   @media(max-width:520px){.wz-grid{grid-template-columns:1fr;}}
   /* 下载安装按钮 */
-  .dl-btn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:10px 20px;border:none;border-radius:999px;cursor:pointer;text-decoration:none;
-    font-size:13px;font-weight:600;letter-spacing:.5px;color:#fff;font-family:inherit;
-    background:linear-gradient(135deg,var(--acc),var(--acc2));
-    box-shadow:0 6px 18px rgba(90,169,160,.35),inset 0 1px 0 rgba(255,255,255,.4);
-    transition:transform .15s ease,box-shadow .3s ease,filter .2s ease;}
-  .dl-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(90,169,160,.45),inset 0 1px 0 rgba(255,255,255,.4);filter:brightness(1.05);}
+  .dl-btn{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:9px 18px;cursor:pointer;text-decoration:none;
+    font-size:13px;font-weight:500;letter-spacing:.4px;color:var(--ink);font-family:inherit;
+    border-radius:999px;background:var(--glass);border:1px solid var(--glass-bd);
+    box-shadow:0 4px 14px rgba(40,60,80,.10);
+    transition:transform .15s ease,box-shadow .3s ease,border-color .3s ease,background .3s ease;}
+  .dl-btn:hover{transform:translateY(-2px);color:#fff;border-color:transparent;background:var(--aurora);
+    box-shadow:0 10px 26px rgba(111,155,255,.38);}
   .dl-btn:active{transform:translateY(0) scale(.97)}
-  .dl-btn .dl-ic{font-size:16px}
+  .dl-btn .dl-ic{display:inline-flex;width:14px;height:14px;opacity:.8}
+  .dl-btn svg{width:14px;height:14px;display:block}
   .dl-btn[disabled]{opacity:.65;cursor:default;transform:none}
 
   /* 时间线 */
@@ -287,9 +307,27 @@
   .tl-item{position:relative;padding-bottom:20px;}
   .tl-item:last-child{padding-bottom:0}
   .tl-item::before{content:"";position:absolute;left:-22px;top:6px;width:9px;height:9px;border-radius:50%;
-    background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px rgba(91,169,160,.8);}
+    background:var(--aurora);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px rgba(111,155,255,.7);}
   .tl-item .tt{font-weight:600;font-size:14px;margin-bottom:3px;}
   .tl-item .td{font-size:12.5px;color:var(--ink-2);line-height:1.7;}
+  /* 展开后 = 横向「年代尺」：一条水平轴线，条目往右排，左右拖动看更多 */
+  .timeline.open{
+    display:flex;gap:20px;padding:2px 2px 12px;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+    scrollbar-width:thin;scrollbar-color:rgba(140,160,190,.45) transparent;
+  }
+  .timeline.open::-webkit-scrollbar{height:6px}
+  .timeline.open::-webkit-scrollbar-thumb{background:rgba(140,160,190,.4);border-radius:999px}
+  .timeline.open::before{left:0;right:0;top:6px;bottom:auto;width:auto;height:2px;
+    background:linear-gradient(90deg,rgba(127,216,205,.75),rgba(167,155,240,.75) 70%,rgba(167,155,240,0))}
+  .timeline.open .tl-item{flex:0 0 250px;padding:22px 0 0;scroll-snap-align:start}
+  .timeline.open .tl-item::before{left:2px;top:2px}
+  .timeline.open .tl-item:last-child{padding-bottom:0}
+  .timeline.open .tl-item .tt{font-size:13px}
+  .timeline.open .tl-item .td{font-size:12px}
+  .timeline.open{cursor:grab}
+  .timeline.open.dragging{cursor:grabbing;scroll-snap-type:none}
+  #msgs .msgs{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
   /* 足迹折叠：默认只露最近几条，剩下的点开（条目再多也不会把页面拉长） */
   .timeline.folded .tl-extra{display:none}
   .tl-toggle{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;padding:6px 14px;border-radius:999px;
@@ -311,7 +349,9 @@
   }
 
   /* 页脚 */
-  footer{text-align:center;margin-top:54px;color:var(--ink-2);font-size:12px;opacity:.85;line-height:2;}
+  footer{text-align:center;margin:40px auto 0;padding-top:18px;max-width:620px;
+    border-top:1px solid rgba(130,145,160,.18);
+    color:var(--ink-2);font-size:12px;opacity:.9;line-height:2;}
   /* 页脚小字压在照片的高光上会糊，深色下补一点投影提对比 */
   /* 深色主题：页脚单独给一层玻璃，避免小字直接压在照片高光上 */
   html.dark footer{color:var(--ink-2);opacity:1;background:var(--glass);border:1px solid var(--glass-bd);
@@ -319,11 +359,12 @@
   footer .visit-count{display:block;width:max-content;margin:8px auto 0;padding:3px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-bd);font-size:11px;opacity:.9;}
   footer .ver{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-bd);font-size:10.5px;color:var(--acc);letter-spacing:.3px;}
   footer .soc{display:flex;justify-content:center;gap:14px;margin-bottom:12px;}
-  footer .soc a{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;
+  footer .soc a{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;
     background:var(--glass);border:1px solid var(--glass-bd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    font-size:19px;text-decoration:none;color:var(--ink-2);
-    transition:transform .25s ease,box-shadow .3s ease;}
-  footer .soc a:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(80,120,140,.2);}
+    text-decoration:none;color:var(--ink-2);
+    transition:transform .25s ease,box-shadow .3s ease,color .25s ease,border-color .25s ease;}
+  footer .soc a svg{width:18px;height:18px;display:block}
+  footer .soc a:hover{transform:translateY(-3px);color:var(--ink);border-color:rgba(127,216,205,.55);box-shadow:0 8px 20px rgba(80,120,140,.2);}
 
   /* 光标光斑跟随 */
   .glow-dot{position:fixed;width:180px;height:180px;border-radius:50%;pointer-events:none;z-index:2;
@@ -332,8 +373,9 @@
   @media (hover:none){.glow-dot{display:none}}
 
   /* 入场动画 */
-  .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease;}
-  .reveal.show{opacity:1;transform:none;}
+  .reveal{opacity:1;transform:none;transition:opacity .8s ease,transform .8s ease;}
+  .js .reveal{opacity:0;transform:translateY(22px)}
+  .js .reveal.show{opacity:1;transform:none;}
   @media(prefers-reduced-motion:reduce){.reveal{transition:none;opacity:1;transform:none}}
 /* ===== 深色模式 ===== */
   html.dark{
@@ -341,6 +383,7 @@
     --ink:#e8f0f7; --ink-2:#b8c8d8;
     --glass:rgba(12,22,34,.55);
     --glass-bd:rgba(255,255,255,.16);
+    --aurora:linear-gradient(120deg,#5fd4c4 0%,#7aa2ff 52%,#c58bf0 100%);
     --ds:#7c8cff; /* 深色下用稍亮的 DeepSeek 蓝，保证玻璃上可见 */
     --mp-ico:#ffffff; /* 深色玻璃上用纯白矢量化图标 */
     --gm-card:rgba(255,255,255,.06); --gm-card-bd:rgba(255,255,255,.12); --gm-card-hover:rgba(255,255,255,.13);
@@ -360,7 +403,7 @@
 
 /* ===== 更多主题（data-theme 预设；墨夜沿用 html.dark 的 .dark 类，由 JS 同步添加） ===== */
   html[data-theme="yingfen"]{
-    --bg1:#fdeef4; --bg2:#f9d9e8; --bg3:#fdf3e7;
+    --bg1:#fbf6f7; --bg2:#f9f0f4; --bg3:#fbf7f1;
     --ink:#4a3340; --ink-2:#8a6a7a;
     --glass:rgba(255,255,255,.5);
     --glass-bd:rgba(255,255,255,.7);
@@ -370,7 +413,7 @@
   html[data-theme="yingfen"] .b2{background:radial-gradient(circle,#e7c0f5,transparent 65%)}
   html[data-theme="yingfen"] .b3{background:radial-gradient(circle,#ffe3b8,transparent 65%)}
   html[data-theme="tailv"]{
-    --bg1:#eaf7ea; --bg2:#dcefdc; --bg3:#eef6df;
+    --bg1:#f6f8f4; --bg2:#f0f5ee; --bg3:#f8f7f0;
     --ink:#2e4434; --ink-2:#5f7a68;
     --glass:rgba(255,255,255,.5);
     --glass-bd:rgba(255,255,255,.7);
@@ -447,15 +490,6 @@
   html:not(.dark)[data-bg="wall-cloud"] body::after{
     background-image:linear-gradient(180deg,rgba(248,251,255,.42),rgba(248,251,255,.18) 45%,rgba(248,251,255,.52)),url("wall-cloud.webp");
   }
-  html[data-bg="wall-suit"] body::after{
-    opacity:1;background-image:url("wall-suit.webp");
-  }
-  html.dark[data-bg="wall-suit"] body::after{
-    background-image:linear-gradient(180deg,rgba(6,10,18,.36),rgba(6,10,18,.16) 45%,rgba(6,10,18,.52)),url("wall-suit.webp");
-  }
-  html:not(.dark)[data-bg="wall-suit"] body::after{
-    background-image:linear-gradient(180deg,rgba(248,251,255,.42),rgba(248,251,255,.18) 45%,rgba(248,251,255,.52)),url("wall-suit.webp");
-  }
   /* 两张竖版（手机尺寸）壁纸：手机上正好铺满，桌面上裁到画面中间偏上的位置 */
   html[data-bg="wall-cloudcut"] body::after{
     opacity:1;background-image:url("wall-cloudcut.webp");background-position:center 40%;
@@ -475,6 +509,16 @@
   html:not(.dark)[data-bg="wall-anime"] body::after{
     background-image:linear-gradient(180deg,rgba(248,251,255,.38),rgba(248,251,255,.14) 45%,rgba(248,251,255,.48)),url("wall-anime.webp");
   }
+  /* 夏日晴空：手机默认壁纸，竖版整张铺满，上方留白多所以压暗浅一点 */
+  html[data-bg="wall-summer"] body::after{
+    opacity:1;background-image:url("wall-summer.webp");background-position:center 30%;
+  }
+  html.dark[data-bg="wall-summer"] body::after{
+    background-image:linear-gradient(180deg,rgba(6,10,18,.30),rgba(6,10,18,.12) 45%,rgba(6,10,18,.50)),url("wall-summer.webp");
+  }
+  html:not(.dark)[data-bg="wall-summer"] body::after{
+    background-image:linear-gradient(180deg,rgba(248,251,255,.34),rgba(248,251,255,.12) 45%,rgba(248,251,255,.46)),url("wall-summer.webp");
+  }
   /* 手机上竖图整张铺满，不要再裁 */
   @media(max-width:999px){
     html[data-bg="wall-cloudcut"] body::after,
@@ -483,34 +527,32 @@
     html[data-bg="wall-anime"] body::after,
     html.dark[data-bg="wall-anime"] body::after,
     html:not(.dark)[data-bg="wall-anime"] body::after{background-position:center top}
+    html[data-bg="wall-summer"] body::after,
+    html.dark[data-bg="wall-summer"] body::after,
+    html:not(.dark)[data-bg="wall-summer"] body::after{background-position:center top}
   }
-  /* 视频壁纸：等第一帧真正解码出来（.vbg-ready）再露脸，加载期间仍显示上一张壁纸 */
-  html[data-bg^="video"].vbg-ready body::after{opacity:0}
-  .bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
-    z-index:-1;opacity:0;pointer-events:none;transition:opacity .5s ease}
-  html[data-bg^="video"].vbg-ready .bg-video{opacity:1}
-  .bg-scrim{position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none;
-    transition:opacity .5s ease;
-    background:linear-gradient(180deg,rgba(6,10,18,.34),rgba(6,10,18,.14) 45%,rgba(6,10,18,.48))}
-  html[data-bg^="video"].vbg-ready .bg-scrim{opacity:1}
-  html:not(.dark)[data-bg^="video"].vbg-ready .bg-scrim{
-    background:linear-gradient(180deg,rgba(247,250,254,.42),rgba(247,250,254,.16) 45%,rgba(247,250,254,.50))}
+  /* 伦敦雨（电脑端默认）：暗角比云之门轻一点，雨夜的路灯才亮得出来 */
+  html[data-bg="wall-london"] body::after{opacity:1;background-image:url("wall-london.webp")}
+  html.dark[data-bg="wall-london"] body::after{
+    background-image:linear-gradient(180deg,rgba(6,10,18,.46),rgba(6,10,18,.18) 42%,rgba(6,10,18,.58)),url("wall-london.webp");}
+  html:not(.dark)[data-bg="wall-london"] body::after{
+    background-image:linear-gradient(180deg,rgba(248,251,255,.30),rgba(248,251,255,.12) 45%,rgba(248,251,255,.46)),url("wall-london.webp");}
 
  /* ===== 用壁纸时首页让一让：卡片更透、装饰收起，让壁纸露出来 ===== */
-  html:not(.dark)[data-bg^="wall"],html:not(.dark)[data-bg^="video"]{
-    --glass:rgba(255,255,255,.30);--glass-bd:rgba(255,255,255,.52);
+  html:not(.dark)[data-bg^="wall"]{
+    --glass:rgba(255,255,255,.56);--glass-bd:rgba(255,255,255,.66);
   }
-  html.dark[data-bg^="wall"],html.dark[data-bg^="video"]{
-    --glass:rgba(8,14,22,.26);--glass-bd:rgba(255,255,255,.15);
+  html.dark[data-bg^="wall"]{
+    --glass:rgba(8,14,22,.62);--glass-bd:rgba(255,255,255,.18);
   }
-  html.dark[data-bg^="wall"] nav,html.dark[data-bg^="video"] nav{--glass:rgba(8,14,22,.34)}
-  html:not(.dark)[data-bg^="wall"] nav,html:not(.dark)[data-bg^="video"] nav{--glass:rgba(255,255,255,.40)}
-  html[data-bg^="wall"] .side-deco,html[data-bg^="video"] .side-deco{display:none!important}
+  html.dark[data-bg^="wall"] nav{--glass:rgba(8,14,22,.74)}
+  html:not(.dark)[data-bg^="wall"] nav{--glass:rgba(255,255,255,.66)}
+  html[data-bg^="wall"] .side-deco{display:none!important}
   /* 卡片可以磨砂，hero 不再加模糊——它本来没有底色，加 blur 只会在壁纸上糊出一层淡色雾 */
-  html.dark[data-bg^="wall"] .card,html.dark[data-bg^="video"] .card{
+  html.dark[data-bg^="wall"] .card{
     backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
   }
-  html:not(.dark)[data-bg^="wall"] .card,html:not(.dark)[data-bg^="video"] .card{
+  html:not(.dark)[data-bg^="wall"] .card{
     backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
   }
 
@@ -521,19 +563,19 @@
     scroll-snap-align:start;}
   /* 正文开头也是一个吸附点：慢慢滑会吸附回封面，滑过半屏就整段落到正文 */
   .wrap{scroll-snap-align:start}
-  .cover h1{font-family:"LW Serif","Songti SC","Noto Serif SC",serif;
+  .cover h1{font-family:"LW Serif","Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","Noto Serif SC",serif;
     font-size:clamp(52px,9vw,110px);line-height:1.05;letter-spacing:.1em;font-weight:700;
     color:var(--ink);}
   html.dark .cover h1{color:#f6f9fd;text-shadow:0 10px 46px rgba(0,0,0,.62)}
   .cover .cv-sub{margin-top:16px;font-size:clamp(13px,1.5vw,16px);letter-spacing:.22em;color:var(--ink-2)}
   html.dark .cover .cv-sub{color:#dce7f3;text-shadow:0 2px 14px rgba(0,0,0,.58)}
-  .cover .cv-line{width:46px;height:1px;margin:22px auto 0;
-    background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.75}
+  .cover .cv-line{width:120px;height:2px;margin:24px auto 0;border-radius:2px;
+    background:var(--aurora);opacity:.9}
   .cover-down{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
     display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 18px;
-    background:none;border:none;cursor:pointer;color:var(--ink-2);font-size:11.5px;
-    letter-spacing:.28em;font-family:inherit;transition:color .3s ease}
-  html.dark .cover-down{color:#d5e2f0}
+    background:none;border:none;cursor:pointer;color:var(--ink);font-size:12px;
+    letter-spacing:.28em;font-family:inherit;text-shadow:0 1px 10px rgba(0,0,0,.45);transition:color .3s ease}
+  html.dark .cover-down{color:#eaf2f8;text-shadow:0 1px 10px rgba(0,0,0,.62)}
   .cover-down:hover{color:var(--ink)}
   .cover-down i{font-style:normal;font-size:17px;line-height:1;animation:cvBounce 1.8s ease-in-out infinite}
   @keyframes cvBounce{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(7px);opacity:1}}
@@ -568,7 +610,7 @@
   .wall-pop .bg-opt:last-child:nth-child(2n+1){grid-column:1/-1}
   /* 竖版手机壁纸只在手机端现身，电脑上藏掉（硬裁成 16:9 太难看） */
   @media(min-width:1000px){
-    .wall-pop .bg-opt[data-bg="wall-cloudcut"],.wall-pop .bg-opt[data-bg="wall-anime"]{display:none}
+    .wall-pop .bg-opt[data-bg="wall-cloudcut"],.wall-pop .bg-opt[data-bg="wall-anime"],.wall-pop .bg-opt[data-bg="wall-summer"]{display:none}
   }
   @keyframes popIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @keyframes popInUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -581,7 +623,7 @@
   .theme-pop .th.cur::after{content:"✓";margin-left:auto;font-size:11px;color:var(--acc)}
   /* 外观弹层里的「背景」分区：只用 CSS 渐变，零额外图片、零请求 */
   .tp-sep{height:1px;margin:5px 4px;background:rgba(43,58,74,.14)}
-  .tp-label{font-size:10px;letter-spacing:1.5px;color:var(--ink-2);opacity:.75;margin:2px 6px 4px}
+  .tp-label{font-size:12px;letter-spacing:1.2px;color:var(--ink-2);margin:2px 6px 5px}
   .bg-opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .bg-opt{display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 4px;border-radius:9px;
     border:1px solid transparent;background:rgba(255,255,255,.16);color:var(--ink-2);font-size:11px;
@@ -849,12 +891,13 @@
   /* ===== 开屏动画（借鉴 ZP-OS 启动过场，液态玻璃风） ===== */
   .boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:130px;
     background:linear-gradient(135deg,#0b1626,#14263a 60%,#1a2f45);
-    transition:opacity .3s ease,clip-path .7s cubic-bezier(.65,0,.35,1);user-select:none;
-    clip-path:inset(0 0 0 0);overflow:hidden;}
+    transition:opacity .5s cubic-bezier(.4,0,.2,1),transform .9s cubic-bezier(.22,.61,.36,1),clip-path .9s cubic-bezier(.22,.61,.36,1);
+    user-select:none;clip-path:inset(0 0 0 0);overflow:hidden;will-change:opacity,transform;}
   .boot::before{content:"";position:absolute;inset:0;opacity:.55;
     background:radial-gradient(circle at 30% 30%,rgba(127,216,205,.18),transparent 50%),
                radial-gradient(circle at 70% 70%,rgba(167,155,240,.18),transparent 50%);}
-  .boot.hide{opacity:0;pointer-events:none;clip-path:inset(0 0 100% 0);}
+  /* 退出：先整屏淡到 0（真正的交叉溶解），同时极轻地推近一点，最后再收掉 */
+  .boot.hide{opacity:0;pointer-events:none;transform:scale(1.04);}
   .boot-ring{position:relative;width:118px;height:118px;border-radius:50%;}
   .boot-ring::before{content:"";position:absolute;inset:0;border-radius:50%;
     background:conic-gradient(from 0deg,#7fd8cd,#a79bf0,#f7b6d0,#7fd8cd);
@@ -932,7 +975,7 @@
   .pet-chips button{font-size:11px;padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--acc);background:var(--glass);border:1px solid rgba(90,169,160,.35);transition:transform .15s ease;font-family:inherit;}
   .pet-chips button:hover{background:rgba(127,216,205,.2)}
   .pet-chips button:active{transform:scale(.95)}
-  .pet-tips{font-size:10.5px;color:var(--ink-2);opacity:.7;margin-bottom:8px;line-height:1.5;}
+  .pet-tips{font-size:12px;color:var(--ink-2);margin-bottom:8px;line-height:1.55;}
   .pet-row{display:flex;gap:8px;}
   .pet-row input{flex:1;min-width:0;height:36px;border-radius:999px;border:1px solid var(--glass-bd);background:var(--glass);padding:0 14px;font-size:12.5px;color:var(--ink);outline:none;font-family:inherit;transition:border-color .3s ease;}
   .pet-row input:focus{border-color:rgba(90,169,160,.6)}
@@ -1012,10 +1055,12 @@
   .side-stats .ss b{font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1;}
   .side-stats .ss span{font-size:10px;color:var(--ink-2);white-space:nowrap;}
   .bili-link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;width:100%;
-    padding:10px 14px;border-radius:14px;color:#fff;font-size:13px;font-weight:600;text-decoration:none;
-    background:linear-gradient(135deg,#fb7299,#ff5d5d);box-shadow:0 6px 16px rgba(251,114,153,.30);
-    transition:transform .25s ease,box-shadow .25s ease;}
-  .bili-link:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(251,114,153,.42);}
+    padding:10px 14px;border-radius:14px;color:var(--ink);font-size:13px;font-weight:500;text-decoration:none;
+    background:var(--glass);border:1px solid var(--glass-bd);box-shadow:0 4px 14px rgba(40,60,80,.10);
+    transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,background .3s ease;}
+  .bili-link svg{width:15px;height:15px;opacity:.75;flex-shrink:0}
+  .bili-link:hover{transform:translateY(-2px);border-color:transparent;color:#fff;background:var(--aurora);
+    box-shadow:0 10px 26px rgba(111,155,255,.38);}
   .bili-link:active{transform:scale(.97);}
   @media(max-width:999px){.side-stats{max-width:420px;margin-left:auto;margin-right:auto}
     .music-dock{display:none;}
@@ -1047,14 +1092,15 @@
 
   
 /* ===== 新动效包：顶部滚动进度条 + Bento 卡片扫光 ===== */
+  /* 首屏只留海报：进入正文后再把浮动控件放出来 */
+  body.on-cover .music-dock,body.on-cover .theme-fab,body.on-cover .pet-btn,body.on-cover .pet-bubble{
+    opacity:0!important;pointer-events:none!important;}
+  .music-dock,.theme-fab,.pet-btn{transition:opacity .35s ease}
   .progress-bar{position:fixed;top:0;left:0;height:4px;width:0;z-index:200;
-    background:linear-gradient(90deg,#7fd8cd,#a79bf0,#f7b6d0);
-    box-shadow:0 1px 10px rgba(127,216,205,.7),0 0 18px rgba(167,155,240,.5);border-radius:0 4px 4px 0;}
+    background:var(--aurora);
+    box-shadow:0 1px 10px rgba(111,155,255,.55);border-radius:0 4px 4px 0;}
   /* Bento 卡片悬停扫光（.g-card 自带 overflow:hidden） */
-  .g-card::after{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;pointer-events:none;
-    background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);
-    transform:skewX(-20deg);transition:left .55s ease;}
-  .g-card:hover::after{left:130%}
+
 
   /* ===== 动效包2：名字渐变流光 + 头像首载光环 + 卡片 3D 倾斜 ===== */
   /* ① 「乐乌」渐变流光字（不支持 background-clip 的浏览器自动回退为原色） */
@@ -1160,9 +1206,12 @@
   }
   /* 作品封面：桌面端作为左侧缩略图 */
   .work-item{display:flex;gap:14px;align-items:flex-start}
-  .wcover{display:block;flex:0 0 96px;width:96px;height:96px;border-radius:14px;overflow:hidden;
+  .wcover{display:block;position:relative;flex:0 0 96px;width:96px;height:96px;border-radius:14px;overflow:hidden;
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10)}
   .wcover img{display:block;width:100%;height:100%;object-fit:cover}
+  .wcover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+    background:linear-gradient(180deg,rgba(8,14,22,0) 55%,rgba(8,14,22,.26))}
   /* 网页作品没有截图，就用渐变 + 大表情做一张小海报封面 */
   .cover-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
     container-type:size;position:relative;
@@ -1289,6 +1338,11 @@
     .hero h1{font-size:76px!important}
   }
 
+  /* 开屏期间把正文压暗一层，开屏淡出时正文同步浮上来，衔接不突兀 */
+  html.booting .cover,html.booting .wrap,html.booting nav{opacity:0}
+  .cover,.wrap,nav{transition:opacity .55s ease .12s}
+  @media(prefers-reduced-motion:reduce){.cover,.wrap,nav{transition:none}}
+
   /* 滚动时悬浮按钮淡出，停下来再回来，避免压住作品封面 */
   .pet-btn,.theme-fab{transition:opacity .25s ease,transform .3s ease,box-shadow .3s ease,color .5s ease,border-color .5s ease}
   body.scrolling .pet-btn{opacity:.22}
@@ -1353,7 +1407,7 @@
     html.dark .card,html.dark .hero{text-shadow:0 1px 2px rgba(0,0,0,.26)}
 
     /* ② 杂志封面式：hero 通栏当封面，内容区按 12 栏编排 */
-    .wrap{max-width:1220px;grid-template-columns:repeat(12,minmax(0,1fr));
+    .wrap{max-width:1240px;grid-template-columns:repeat(12,minmax(0,1fr));
       column-gap:28px;row-gap:24px;padding:0 30px 70px}
     .wrap > :not(nav):not(.hero){grid-column:1/-1}
     .wrap > section.card,.wrap > .grid{margin-bottom:0}
@@ -1389,7 +1443,6 @@
     .side-stats .ss{padding:13px 8px;border-radius:14px}
     .side-stats .ss b{font-size:21px}
     .side-stats .ss span{font-size:10.5px}
-    .bili-link{display:inline-flex;width:auto;justify-self:start;margin-top:18px;padding:11px 18px;border-radius:999px}
 
     /* ③ 内容编排：左侧「关于 + 技能/最近在做」上下叠放，音乐在右侧跨两行；
        作品通栏，足迹 + 留言并排 */
@@ -1403,9 +1456,11 @@
     .wrap > div.grid > .g-card{grid-column:auto}
     .games-entry-wrap{grid-column:1/-1;order:3;margin:2px 0}
     #works{grid-column:1/-1;order:4}
-    #timeline{grid-column:1/span 7;order:6}
-    #msgs{grid-column:8/span 5;order:6}
+    #timeline{grid-column:1/span 7;order:6;align-self:stretch}
+    #msgs{grid-column:8/span 5;order:6;align-self:stretch;display:flex;flex-direction:column}
     #contact{grid-column:1/-1;order:7}
+    #contact .contact-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 36px;
+      font-size:14px;color:var(--ink-2);line-height:2;margin:0}
     footer{grid-column:1/-1;order:8}
 
     /* ④ 卡内标题右侧拉一条细线，版面有「刊头」的秩序感 */
@@ -1421,12 +1476,17 @@
 
     /* ⑥ 作品：3×3 网格，九张卡一并排开，不再单独给最后一张通栏 */
     #works{padding:26px}
+    /* 网页区独立成一块：和「小作品」分开，不再同一条流里排 */
+    .wz-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    /* 末行不满时让卡片自己吃掉空格：1 张通栏，2 张按 1+2 铺满 */
+    .wz-grid .wz-card:last-child:nth-child(3n+1){grid-column:1/-1}
+    .wz-grid .wz-card:last-child:nth-child(3n+2){grid-column:span 2}
     .works-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
     #works .work-item{display:flex;flex-direction:column;gap:0;margin:0;padding:0;border-radius:18px;overflow:hidden}
     #works .wcover{flex:none;width:100%;height:auto;aspect-ratio:16/10;border-radius:0;border:none}
     #works .wcover img{width:100%;height:100%;object-fit:cover}
     #works .wbody{padding:16px 18px 18px;display:flex;flex-direction:column}
-    #works .wd{margin-bottom:14px}
+    #works .wd{margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     #works .dl-btn{margin-top:auto;align-self:flex-start}
 
     /* ⑦ 播放器：头部和曲目列表之间补一条细线，别再糊成一片 */
@@ -1481,7 +1541,7 @@
       <div class="sub"><span id="typeLine"></span><span class="caret"></span></div>
       <div class="tag"><span></span>欢迎来到我的小站 · 常来看看呀</div>
       <div class="clock-line" id="clockLine"><span class="ck-ic" id="ckIc">🌙</span><span id="ckTime">--:--:--</span><span class="ck-p" id="ckPhrase"></span></div>
-      <div class="quote" id="quoteLine" title="点一下换个句子"><span class="qi">💬</span><span class="qt" id="quoteTxt"></span><span class="qs" id="quoteSrc"></span></div>
+      <div class="quote" id="quoteLine" title="点一下换个句子"><span class="qi" aria-hidden="true"></span><span class="qt" id="quoteTxt"></span><span class="qs" id="quoteSrc"></span></div>
       <div class="egg-hint" id="eggHint">🎁 头像里藏着小秘密,连戳几下试试</div>
       <div class="side-stats">
         <div class="ss"><b id="stVisit">0</b><span>到访天数</span></div>
@@ -1489,7 +1549,7 @@
         <div class="ss"><b>4</b><span>背景音乐</span></div>
         <div class="ss"><b>5</b><span>主题皮肤</span></div>
       </div>
-      <a class="bili-link" href="https://space.bilibili.com/1063192423" target="_blank" rel="noopener" title="去我的哔站空间逛逛">📺 我的哔站空间</a>
+      <a class="bili-link" href="https://space.bilibili.com/1063192423" target="_blank" rel="noopener" title="去我的哔站空间逛逛"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.6" y="4" width="12.8" height="9" rx="2.6"/><path d="M5.4 1.9 7.2 4M10.6 1.9 8.8 4"/></svg><span>我的哔站空间</span></a>
     </header>
 
     <!-- 关于 -->
@@ -1505,19 +1565,19 @@
       <h2 class="sec-title">关于我</h2>
       <p>你好呀，我是 <b>乐乌</b>。一个喜欢记录生活、捣鼓点小玩意儿的普通人。<br>
       这里没有宏大叙事，只有我收藏的 <b>好物、灵感和小作品</b>。愿你在浏览的时候，
-      也能感受到一点温柔和自在。🌿</p>
+      也能感受到一点温柔和自在。</p>
       <p>小站分了几块：<b>小作品</b> 都是我自己做的小工具和小实验，<b>网页区</b> 是收藏来的开源小游戏，
       <b>音乐</b> 是几首陪我逛站的纯音乐。没有广告，慢慢逛就好。</p>
       <div class="about-tags">
-        <span class="skill">🎧 纯音乐</span><span class="skill p">🕹️ 摸鱼游戏</span>
-        <span class="skill">🛠 小工具</span><span class="skill p">🌿 慢生活</span>
+        <span class="skill">纯音乐</span><span class="skill p">摸鱼游戏</span>
+        <span class="skill">小工具</span><span class="skill p">慢生活</span>
       </div>
     </section>
 
     <!-- 音乐 -->
-    <div class="chap" id="c-music"><b>03</b><h2>音乐</h2><i></i></div>
+    <div class="chap" id="c-music"><b>02</b><h2>音乐</h2><i></i></div>
     <section class="card music-card reveal">
-      <h2 class="sec-title">🎵 音乐 <span style="font-size:11px;font-weight:400;color:var(--ink-2);opacity:.7;margin-left:6px;">· 3 首纯音乐陪你逛</span></h2>
+      <h2 class="sec-title">音乐 <span style="font-size:11px;font-weight:400;color:var(--ink-2);opacity:.7;margin-left:6px;">· 3 首纯音乐陪你逛</span></h2>
       <div class="music-panel" id="mp">
         <div class="mp-head">
           <div class="mp-cover" id="mpCover">🍃</div>
@@ -1552,7 +1612,7 @@
     <!-- 游戏入口 -->
     <div class="games-entry-wrap reveal">
       <button class="games-entry" id="gamesEntry" type="button" aria-haspopup="dialog" aria-controls="gamesModal">
-        <span class="ge-ico" aria-hidden="true">🎮</span>
+        <span class="ge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 12.5h2.4M9.2 11.3v2.4M15.6 12.4h.01M17.6 11.2h.01"/></svg></span>
         <span class="ge-txt">
           <b>小鲸鱼的摸鱼百宝箱</b>
           <i>22 个网页小游戏 · 点开即玩</i>
@@ -1567,7 +1627,7 @@
       <div class="gm-panel">
         <div class="gm-head">
           <div class="gm-title">
-            <span class="gm-ico" aria-hidden="true">🎮</span>
+            <span class="gm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 12.5h2.4M9.2 11.3v2.4M15.6 12.4h.01M17.6 11.2h.01"/></svg></span>
             <div>
               <b>小鲸鱼的摸鱼百宝箱</b>
               <i>22 个可以点开就玩的网页小游戏</i>
@@ -1583,7 +1643,7 @@
     <!-- Bento 网格 -->
     <div class="grid">
       <div class="card g-card span-4 reveal" id="skills">
-        <h3><i>🛠</i> 技能</h3>
+        <h3>技能</h3>
         <div class="skills">
           <span class="skill">写代码</span><span class="skill p">做设计</span>
           <span class="skill">手机控</span><span class="skill p">摩羯座</span>
@@ -1592,140 +1652,133 @@
       </div>
 
       <div class="card g-card span-8 reveal">
-        <h3><i>🎨</i> 最近在做</h3>
+        <h3>最近在做</h3>
         <div class="skills">
-          <span class="skill">📱 折腾自己的 App</span><span class="skill p">🌐 搭建这个小站</span>
-          <span class="skill">📷 攒素材</span><span class="skill p">☕ 喝咖啡</span>
+          <span class="skill">折腾自己的 App</span><span class="skill p">搭建这个小站</span>
+          <span class="skill">攒素材</span><span class="skill p">喝咖啡</span>
         </div>
       </div>
     </div>
 
     <!-- 作品 -->
-    <div class="chap" id="c-works"><b>02</b><h2>小作品</h2><i></i></div>
+    <div class="chap" id="c-works"><b>03</b><h2>小作品</h2><i></i></div>
     <section id="works" class="card reveal">
-      <h2 class="sec-title">小作品 <span style="font-size:11px;font-weight:400;color:var(--ink-2);opacity:.7;margin-left:6px;">· 一些正在发光的小东西 ✨</span></h2>
+      <h2 class="sec-title">小作品 <span style="font-size:11px;font-weight:400;color:var(--ink-2);opacity:.7;margin-left:6px;">· 一些正在发光的小东西</span></h2>
       <div class="works-rail">
         <div class="work-item">
+          <div class="wcover"><img src="work-chat.webp" alt="乐乌 AI 对话页界面" width="1200" height="750" loading="lazy" decoding="async"></div>
+          <div class="wbody">
+            <div class="wm">乐乌 AI</div>
+            <div class="wd">接上智谱 GLM 的多款模型：能一键测速挑最快的那个，回答逐字游出来，也能连着聊上下文。</div>
+            <a class="dl-btn" href="works/ai-chat.html" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就聊</span></a>
+          </div>
+        </div>
+<div class="work-item">
           <div class="wcover"><img src="work-calc.webp" alt="乐乌计算器界面" width="800" height="600" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">💎 乐乌计算器 <span class="wb">稳定版</span></div>
-            <div class="wd">自己做的安卓计算器：深色玻璃质感、按钮带真实光晕，输入 1145141919 还会召唤一条鲸鱼游过 ✨ 文件在小飞机网盘，提取码：lewu 🔑</div>
-            <button class="dl-btn" id="dlCalc"><span class="dl-ic">📥</span><span class="dl-tx">去小飞机网盘下载</span></button>
+            <div class="wm">乐乌计算器</div>
+            <div class="wd">自己做的安卓计算器：深色玻璃质感、按钮带真实光晕，输入 1145141919 还会召唤一条鲸鱼游过 文件在小飞机网盘，提取码：lewu</div>
+            <button class="dl-btn" id="dlCalc"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.6v7.2M4.8 6.8 8 10l3.2-3.2M3 13.2h10"/></svg></span><span class="dl-tx">去小飞机网盘下载</span></button>
           </div>
         </div>
         <div class="work-item">
           <div class="wcover"><img src="work-globe.webp" alt="寰图小地球仪" width="800" height="600" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🌍 寰图小地球仪 <span class="wb">AI 共创</span></div>
-            <div class="wd">一颗转呀转的小地球 —— Grok 出点子、DeepSeek 陪着一起磨出来的 3D 地球仪，寰宇地图尽收眼底，点开就能看 ✨</div>
-            <a class="dl-btn" href="https://lewudiqiu.pages.dev/" target="_blank" rel="noopener" title="去寰图逛逛"><span class="dl-ic">🌍</span><span class="dl-tx">去寰图逛逛</span></a>
+            <div class="wm">寰图小地球仪</div>
+            <div class="wd">一颗转呀转的小地球 —— Grok 出点子、DeepSeek 陪着一起磨出来的 3D 地球仪，寰宇地图尽收眼底，点开就能看</div>
+            <a class="dl-btn" href="https://lewudiqiu.pages.dev/" target="_blank" rel="noopener" title="去寰图逛逛"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.7 1.7 2.6 3.7 2.6 6S9.7 12.3 8 14c-1.7-1.7-2.6-3.7-2.6-6S6.3 3.7 8 2z"/></svg></span><span class="dl-tx">去寰图逛逛</span></a>
           </div>
         </div>
         <div class="work-item">
           <div class="wcover"><img src="work-site.webp" alt="液态玻璃小站预览" width="800" height="600" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🌊 液态玻璃小站（就是本站）<span class="wb">v1.2 · 玻璃版</span></div>
-            <div class="wd">把一块会呼吸的液态玻璃搬进网页：鲸鱼潜水时，把留言吹成气泡浮上来 🫧</div>
+            <div class="wm">液态玻璃小站（就是本站）</div>
+            <div class="wd">把一块会呼吸的液态玻璃搬进网页：鲸鱼潜水时，把留言吹成气泡浮上来</div>
           </div>
         </div>
-        <div class="work-item">
-          <div class="wcover"><img src="work-album.webp" alt="生活相册封面" width="800" height="600" loading="lazy" decoding="async"></div>
-          <div class="wbody">
-            <div class="wm">🌱 生活相册 <span class="wb">施工中</span></div>
-            <div class="wd">想把每天的小确幸都收进来——四季展览正在慢慢长出来，欢迎常来逛逛 🌿</div>
-          </div>
-        </div>
-        <div class="work-item">
+                <div class="work-item">
           <div class="wcover"><img src="work-solar.webp" alt="太阳系轨道模拟界面" width="1200" height="750" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🪐 太阳系</div>
+            <div class="wm">太阳系</div>
             <div class="wd">实时轨道模拟：八大行星、卫星和小行星带，能暂停、倒放、切换视角。</div>
-            <a class="dl-btn" href="works/solar-system.html" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
+            <a class="dl-btn" href="works/solar-system.html" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就玩</span></a>
           </div>
         </div>
-        <div class="work-item">
-          <div class="wcover"><img src="work-gravity.webp" alt="引力沙盒界面" width="1200" height="750" loading="lazy" decoding="async"></div>
-          <div class="wbody">
-            <div class="wm">🌌 引力沙盒</div>
-            <div class="wd">N 体引力沙盒：太阳系、双星、三体、星系对撞都能一键切换，随手丢几颗天体，看它们撞成星系或互相撕碎。</div>
-            <a class="dl-btn" href="works/gravity.html" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
-          </div>
-        </div>
-        <div class="work-item">
+                <div class="work-item">
           <div class="wcover"><img src="work-neural.webp" alt="Neural Lab 神经网络沙盒界面" width="1200" height="750" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🧠 Neural Lab</div>
+            <div class="wm">Neural Lab</div>
             <div class="wd">手搓的神经网络沙盒：调层数、激活函数和学习率，实时看激活图与损失。</div>
-            <a class="dl-btn" href="works/neural-lab.html" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
+            <a class="dl-btn" href="works/neural-lab.html" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就玩</span></a>
           </div>
         </div>
         <div class="work-item">
           <div class="wcover"><img src="work-ailab.webp" alt="AI 训练实验室界面" width="1200" height="750" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🤖 AI 训练实验室</div>
+            <div class="wm">AI 训练实验室</div>
             <div class="wd">TensorFlow.js 训练台：调超参、看损失曲线，还能回放模型每一轮的进化快照。</div>
-            <a class="dl-btn" href="works/ai-lab.html" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
+            <a class="dl-btn" href="works/ai-lab.html" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就玩</span></a>
           </div>
         </div>
-        <div class="work-item">
+                <div class="work-item">
           <div class="wcover"><img src="work-toolbox.webp" alt="乐乌工具箱界面" width="1200" height="750" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🧰 乐乌工具箱</div>
+            <div class="wm">乐乌工具箱</div>
             <div class="wd">离线小工具箱：记账、待办、习惯、专注、贷款、个税，数据只存在自己设备上。</div>
-            <a class="dl-btn" href="works/toolbox.html" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
+            <a class="dl-btn" href="works/toolbox.html" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就玩</span></a>
           </div>
         </div>
         <div class="work-item">
           <div class="wcover"><img src="work-mc.webp" alt="网页版我的世界" width="1200" height="750" loading="lazy" decoding="async"></div>
           <div class="wbody">
-            <div class="wm">🧱 网页版我的世界 <span class="wb">自建</span></div>
+            <div class="wm">网页版我的世界</div>
             <div class="wd">EaglercraftX 1.8 单文件离线版：浏览器里直接挖矿、搭房子，不用装 Java，手机也能玩。</div>
-            <a class="dl-btn" href="https://lewumc.pages.dev/" target="_blank" rel="noopener"><span class="dl-ic">↗</span><span class="dl-tx">点开就玩</span></a>
+            <a class="dl-btn" href="https://lewumc.pages.dev/" target="_blank" rel="noopener"><span class="dl-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span><span class="dl-tx">点开就玩</span></a>
           </div>
         </div>
       </div>
 
       <div class="webzone">
         <div class="wz-head">
-          <h3>🌐 网页区</h3>
+          <h3>网页区</h3>
           <span class="wz-src">来自网络</span>
           <span class="wz-note">点开即玩 · 这些是网上找来的开源小玩意</span>
         </div>
         <div class="wz-grid">
           <a class="wz-card" href="works/witch-house/index.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#6a4a2a;--c2:#d8b07f">🏡</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.6v-5.4H9.6V20H5a1 1 0 0 1-1-1z"/></svg></span>
             <span class="wz-meta"><b>线稿魔女小屋</b><i>线稿风 3D 小屋：三个视角漫步，调昼夜与天气，点壁炉、在墙上写字，手机也能玩。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/kimi-ball.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#4a86d8;--c2:#a9cdf6">🔵</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7.6"/><path d="M4.4 12h15.2M12 4.4c2.3 2.1 3.4 4.7 3.4 7.6S14.3 17.5 12 19.6c-2.3-2.1-3.4-4.7-3.4-7.6S9.7 6.5 12 4.4z"/></svg></span>
             <span class="wz-meta"><b>Kimi 小圆球</b><i>一只会眨眼、会跟着指尖弹开的蓝色小圆球，点一下它试试。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/fluid.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#0e7490;--c2:#67e8f9">💧</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3.4c3.5 4.3 6 7 6 9.7a6 6 0 0 1-12 0c0-2.7 2.5-5.4 6-9.7z"/></svg></span>
             <span class="wz-meta"><b>液态模拟器</b><i>WebGL 流体模拟：手指划过屏幕，就有彩色墨水跟着流动。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/blackhole.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#1a1030;--c2:#c2410c">🕳️</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.4"/><ellipse cx="12" cy="12" rx="9.2" ry="4" transform="rotate(-18 12 12)"/></svg></span>
             <span class="wz-meta"><b>黑洞渲染器</b><i>交互式黑洞：引力透镜、吸积盘和光线弯曲，拖滑块就能调。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/sniper.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#3f4a2a;--c2:#8a9a5b">🎯</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/></svg></span>
             <span class="wz-meta"><b>像素狙击手</b><i>像素风狙击小游戏：找目标、屏息瞄准、扣下扳机。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/scraper.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#334155;--c2:#94a3b8">🕸️</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v8.2M8.6 8.6 12 12l3.4-3.4"/><rect x="4" y="14.6" width="16" height="5.4" rx="2.2"/></svg></span>
             <span class="wz-meta"><b>网站源码抓取器</b><i>输入一个网址，抓下它的页面源码，适合研究别人的网页是怎么写的。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
           <a class="wz-card" href="works/music-player.html" target="_blank" rel="noopener">
-            <span class="wz-ic" style="--c1:#b31d1d;--c2:#f08a8a">🎵</span>
+            <span class="wz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9.4 17.2V6.3l8.6-1.8v10.2"/><circle cx="6.9" cy="17.4" r="2.5"/><circle cx="15.5" cy="15.2" r="2.5"/></svg></span>
             <span class="wz-meta"><b>网易云播放器</b><i>搜歌、收藏歌单、看歌词的网易云小播放器，接口来自公开镜像。</i></span>
-            <span class="wz-go">↗</span>
+            <span class="wz-go"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M5.6 5H11v5.4"/></svg></span>
           </a>
         </div>
       </div>
@@ -1797,16 +1850,16 @@
     <div class="chap" id="c-contact"><b>05</b><h2>找到我</h2><i></i></div>
     <section id="contact" class="card reveal" style="text-align:center;">
       <h2 class="sec-title" style="justify-content:center;">找到我</h2>
-      <p style="font-size:14px;color:var(--ink-2);line-height:2;">
-        📮 邮箱：2956593683@qq.com <button class="copy-btn" data-copy="2956593683@qq.com">复制</button><br>
-        💬 QQ：2956593683 <button class="copy-btn" data-copy="2956593683">复制</button>
+      <p class="contact-row">
+        <span>📮 邮箱：2956593683@qq.com <button class="copy-btn" data-copy="2956593683@qq.com">复制</button></span>
+        <span>💬 QQ：2956593683 <button class="copy-btn" data-copy="2956593683">复制</button></span>
       </p>
     </section>
 
     <footer class="reveal">
       <div class="soc">
-        <a href="https://wpa.qq.com/msgrd?v=3&uin=2956593683&site=qq&menu=yes" target="_blank" title="QQ">💬</a>
-        <a href="mailto:2956593683@qq.com" title="邮箱">✉️</a>
+        <a href="https://wpa.qq.com/msgrd?v=3&uin=2956593683&site=qq&menu=yes" target="_blank" rel="noopener" title="QQ" aria-label="QQ"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 9.5c0-3.5 3.1-6.1 7-6.1s7 2.6 7 6.1-3.1 6.1-7 6.1c-.9 0-1.8-.1-2.6-.4L4 17l.6-2.9C3.6 13 3 11.3 3 9.5z"/><circle cx="8" cy="9.4" r=".8" fill="currentColor" stroke="none"/><circle cx="12" cy="9.4" r=".8" fill="currentColor" stroke="none"/></svg></a>
+        <a href="mailto:2956593683@qq.com" title="邮箱" aria-label="邮箱"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2.2"/><path d="M3.2 6.2 10 11l6.8-4.8"/></svg></a>
       </div>
       © 2026 乐乌 · 纯 AI 制作 · 由「吃白饭的大鲸鱼」做的 🐋
       <span class="ver">v1.2 · 玻璃版</span>
@@ -1814,8 +1867,6 @@
   </div>
 
   <!-- 视频壁纸层：平时不加载（preload=none），选中视频壁纸时才挂上 src -->
-  <video class="bg-video" id="bgVideo" muted loop playsinline preload="none" aria-hidden="true"></video>
-  <div class="bg-scrim" aria-hidden="true"></div>
 
   <button class="theme-fab" id="themeBtn" title="切换主题" aria-label="切换主题" aria-haspopup="true" aria-expanded="false"><span id="themeIcon">🎨</span></button>
   <div class="theme-pop" id="themePop" role="group" aria-label="选择主题">
@@ -1840,12 +1891,11 @@
     <div class="tp-label">壁纸</div>
     <button type="button" class="bg-rand" id="bgRand">🎲 随机换一张</button>
     <div class="bg-opts" role="group" aria-label="壁纸选项">
-      <button type="button" class="bg-opt" data-bg="wall-cloud" aria-pressed="true">☁️ 云之门</button>
-      <button type="button" class="bg-opt" data-bg="wall-suit" aria-pressed="false">⭐ 毛主席</button>
+      <button type="button" class="bg-opt" data-bg="wall-london" aria-pressed="true">🌧 伦敦雨</button>
+      <button type="button" class="bg-opt" data-bg="wall-cloud" aria-pressed="false">☁️ 云之门</button>
       <button type="button" class="bg-opt" data-bg="wall-cloudcut" title="手机壁纸" aria-pressed="false">🪁 剪纸夜空</button>
       <button type="button" class="bg-opt" data-bg="wall-anime" title="手机壁纸" aria-pressed="false">🌸 动漫少女</button>
-      <button type="button" class="bg-opt" data-bg="video-guofeng" title="动态壁纸" aria-pressed="false">🎞 古风</button>
-      <button type="button" class="bg-opt" data-bg="video-mc" title="动态壁纸" aria-pressed="false">❄️ 雪林</button>
+      <button type="button" class="bg-opt" data-bg="wall-summer" title="手机壁纸" aria-pressed="false">🌤 夏日晴空</button>
       <button type="button" class="bg-opt" data-bg="photo" aria-pressed="false">🖼 原照片</button>
     </div>
   </div>
@@ -1869,7 +1919,7 @@
 
   <!-- 鲸鱼助手（可对话桌宠） -->
   <div class="pet-panel" id="petPanel">
-    <div class="pet-head"><span class="pet-logo" id="petLogo"></span>DeepSeek <span id="petState">● 在线</span></div>
+    <div class="pet-head"><span class="pet-logo" id="petLogo"></span>乐乌 AI <span id="petState">● 在线</span></div>
     <div class="pet-msgs" id="petMsgs"></div>
     <div class="pet-chips" id="petChips">
       <button data-q="你是谁">你是谁</button>
@@ -1886,7 +1936,7 @@
     </div>
   </div>
   <div class="pet-bubble" id="petBubble"></div>
-  <button class="pet-btn" id="petBtn" title="DeepSeek · 陪聊" aria-label="DeepSeek 助手"></button>
+  <button class="pet-btn" id="petBtn" title="乐乌 AI · 陪聊" aria-label="乐乌 AI 助手"></button>
 
 <script>
   // 滚动入场
@@ -1894,6 +1944,8 @@
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   // 初始可见区直接显示
   window.addEventListener('load',()=>{document.querySelectorAll('.reveal').forEach(el=>{const r=el.getBoundingClientRect();if(r.top<window.innerHeight)el.classList.add('show')})});
+  // 兜底：观察器没触发（截图、打印、嵌入预览）时 2.5 秒后全部显示，绝不留空白
+  setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add('show')),2500);
 
   // 头像点击反馈：重新触发弹跳动画
   {
@@ -2248,61 +2300,17 @@
 
   // ---- 背景/壁纸（渐变与图片不额外请求；视频 1080p60，选中才下载） ----
   const bgOpts=[...document.querySelectorAll('.bg-opt')];
-  const bgVideo=document.getElementById('bgVideo');
-  const VIDEO_BGS={'video-guofeng':'wall-guofeng.mp4','video-mc':'wall-mc-snow.mp4'};
-  const isVideoBg=n=>/^video/.test(n||'');
-  let vbgFailed=false;
-
-  // 视频真正解出第一帧再露脸，加载期间仍显示上一张壁纸，不会一片黑
-  function vbgReady(){
-    if(isVideoBg(document.documentElement.getAttribute('data-bg')))
-      document.documentElement.classList.add('vbg-ready');
-  }
-  if(bgVideo){
-    bgVideo.addEventListener('loadeddata',vbgReady);
-    bgVideo.addEventListener('playing',vbgReady);
-    bgVideo.addEventListener('error',()=>{
-      document.documentElement.classList.remove('vbg-ready');
-      if(vbgFailed)return;
-      vbgFailed=true;
-      // 视频读不出来就退回云之门，别留一块空白
-      setTimeout(()=>{
-        if(isVideoBg(document.documentElement.getAttribute('data-bg')))applyBg('wall-cloud');
-      },0);
-    });
-  }
-
-  function setBgVideo(n){
-    if(!bgVideo)return;
-    const src=VIDEO_BGS[n];
-    if(!src){
-      if(bgVideo.dataset.cur){
-        bgVideo.pause();bgVideo.removeAttribute('src');bgVideo.load();bgVideo.dataset.cur='';
-      }
-      document.documentElement.classList.remove('vbg-ready');
-      return;
-    }
-    if(bgVideo.dataset.cur!==src){
-      document.documentElement.classList.remove('vbg-ready');
-      vbgFailed=false; // 重新选了视频，允许再一次失败回退
-      bgVideo.dataset.cur=src;
-      bgVideo.src=src;
-      bgVideo.load();
-    }
-    const p=bgVideo.play();if(p&&p.catch)p.catch(()=>{});
-  }
-  // 竖版壁纸是给手机的：电脑上自动退回云之门，不硬裁
-  const PHONE_WALLS=['wall-cloudcut','wall-anime'];
+  // 竖版壁纸是给手机的：电脑上自动退回伦敦雨，不硬裁
+  const PHONE_WALLS=['wall-cloudcut','wall-anime','wall-summer'];
   const isWide=()=>window.matchMedia('(min-width:1000px)').matches;
   function applyBg(n){
     const root=document.documentElement;
     const req=n;
-    if(req&&PHONE_WALLS.indexOf(req)>-1&&isWide())n='wall-cloud';
+    if(req&&PHONE_WALLS.indexOf(req)>-1&&isWide())n='wall-london';
     if(!n||n==='photo')root.removeAttribute('data-bg');
     else root.setAttribute('data-bg',n);
     bgOpts.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.bg||'photo')===n)));
-    setBgVideo(n);
-    if(n===req)try{localStorage.setItem('lewu_bg2',n)}catch(e){}
+    if(n===req)try{localStorage.setItem('lewu_bg4',n)}catch(e){}
   }
   bgOpts.forEach(b=>b.addEventListener('click',e=>{
     e.stopPropagation();
@@ -2311,7 +2319,7 @@
     else{setThemePop(false);themeBtn.focus();}
   }));
   // 随机换一张：排除当前这张，避免点了没变化
-  const BG_POOL=['wall-cloud','wall-suit','wall-cloudcut','wall-anime','video-guofeng','video-mc'];
+  const BG_POOL=['wall-london','wall-cloud','wall-cloudcut','wall-anime','wall-summer'];
   const bgRand=document.getElementById('bgRand');
   if(bgRand)bgRand.addEventListener('click',e=>{
     e.stopPropagation();
@@ -2328,21 +2336,15 @@
     const w=document.querySelector('.wrap');
     if(w)w.scrollIntoView({behavior:'smooth',block:'start'});
   });
-  let bgName='wall-cloud';
-  try{bgName=localStorage.getItem('lewu_bg2')||'wall-cloud'}catch(e){}
+  let bgName=(isWide()?'wall-london':'wall-summer');
+  try{bgName=localStorage.getItem('lewu_bg4')||bgName}catch(e){}
   applyBg(bgName);
   // 窗口跨过 1000px 时重新评估一次（手机存的竖版壁纸，电脑上要自动换掉）
   const mqWide=window.matchMedia('(min-width:1000px)');
   if(mqWide.addEventListener)mqWide.addEventListener('change',()=>{
-    let v='wall-cloud';
-    try{v=localStorage.getItem('lewu_bg2')||'wall-cloud'}catch(e){}
+    let v=(isWide()?'wall-london':'wall-summer');
+    try{v=localStorage.getItem('lewu_bg4')||v}catch(e){}
     applyBg(v);
-  });
-  // 切到后台就暂停视频壁纸，回来再续播，省电
-  document.addEventListener('visibilitychange',()=>{
-    if(!bgVideo||!bgVideo.dataset.cur)return;
-    if(document.hidden)bgVideo.pause();
-    else{const p=bgVideo.play();if(p&&p.catch)p.catch(()=>{});}
   });
 
   // ---- 滚动时让悬浮按钮淡出 ----
@@ -2365,7 +2367,7 @@
     const tl=document.querySelector('#timeline .timeline');
     if(!tl)return;
     const items=[...tl.querySelectorAll('.tl-item')];
-    const SHOW=3;
+    const SHOW=2;
     if(items.length<=SHOW+1)return;     // 4 条以内不值得折，折了反而多一次点击
     items.forEach((el,i)=>{if(i>=SHOW)el.classList.add('tl-extra')});
     tl.classList.add('folded');
@@ -2377,10 +2379,26 @@
     btn.setAttribute('aria-controls','timeline');
     btn.addEventListener('click',()=>{
       const folded=tl.classList.toggle('folded');
+      tl.classList.toggle('open',!folded);
       btn.setAttribute('aria-expanded',String(!folded));
       label(!folded);
     });
-    tl.appendChild(btn);
+    tl.parentNode.appendChild(btn);
+
+    // 展开后的年代尺支持按住鼠标左右拖（触屏本来就原生可拖）
+    let down=false,sx=0,sl=0;
+    tl.addEventListener('pointerdown',e=>{
+      if(!tl.classList.contains('open')||e.pointerType==='touch')return;
+      down=true;sx=e.clientX;sl=tl.scrollLeft;tl.classList.add('dragging');
+      try{tl.setPointerCapture(e.pointerId)}catch(_){}
+    });
+    tl.addEventListener('pointermove',e=>{
+      if(!down)return;
+      tl.scrollLeft=sl-(e.clientX-sx);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>tl.addEventListener(t,()=>{
+      down=false;tl.classList.remove('dragging');
+    }));
   })();
 
   // ---- 顶部滚动进度条 ----
@@ -2390,6 +2408,19 @@
     const h=document.documentElement,max=h.scrollHeight-h.clientHeight;
     proBar.style.width=(max>0?(h.scrollTop||document.body.scrollTop||0)/max*100:0)+'%';
   },{passive:true});
+
+  // ---- 首屏只留海报：滚过封面再放出音乐/主题/鲸鱼这些浮动控件 ----
+  (function(){
+    const cover=document.querySelector('.cover');
+    if(!cover)return;
+    function upd(){
+      const limit=Math.max(120,cover.offsetHeight*0.65);
+      document.body.classList.toggle('on-cover',window.scrollY<limit);
+    }
+    window.addEventListener('scroll',upd,{passive:true});
+    window.addEventListener('resize',upd);
+    upd();
+  })();
 
   // ---- 动效包6：标签页切到后台时暂停装饰性无限动画（省电省帧） ----
   document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('paused',document.hidden)});
@@ -2581,8 +2612,12 @@
   (function(){
     var boot=document.getElementById('boot');
     if(!boot)return;
+    document.documentElement.classList.add('booting');
+    // 兜底：任何一步失败，5s 后也一定要把正文放出来，不能留个透明页
+    setTimeout(function(){document.documentElement.classList.remove('booting')},5000);
     function unlock(){document.documentElement.style.overflow='';document.body.style.overflow=''}
-    if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){boot.remove();return}
+    if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+      document.documentElement.classList.remove('booting');boot.remove();return}
     document.documentElement.style.overflow='hidden';
     document.body.style.overflow='hidden';
     boot.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
@@ -2614,6 +2649,7 @@
     tipTimer=setTimeout(type,300);
     setTimeout(function(){
       boot.classList.add('hide');
+      document.documentElement.classList.remove('booting');   // 正文同步浮起，和开屏交叉淡换
       clearInterval(pctTimer);
       clearTimeout(tipTimer);
       setTimeout(function(){
@@ -2629,12 +2665,12 @@
   //      安全：静态站里写 key = 把 key 公开给所有访客。线上只认 proxyUrl，
   //      只有 localhost 调试时才允许直接带 key 请求。推荐用 Cloudflare Functions 做代理。
   const PET_AI={
-    enabled:false,               // 想接真 AI 就把这里改成 true
-    proxyUrl:'',                  // 推荐：'/api/chat'，由代理替你保管 key
-    endpoint:'https://api.siliconflow.cn/v1/chat/completions',
+    enabled:true,                 // 已接入（走下面的 proxyUrl）
+    proxyUrl:'/api/chat',         // Cloudflare Pages Function：functions/api/chat.js 帮我们保管 key
+    endpoint:'https://open.bigmodel.cn/api/paas/v4/chat/completions',
     key:'',                       // 仅本地调试时填；线上会被忽略
-    model:'deepseek-ai/DeepSeek-V3',
-    system:'你是「乐乌」个人小站里的鲸鱼助手「小鲸鱼」。主人叫乐乌（网名），他有这些作品：乐乌计算器（输入1145141919会召唤鲸鱼）、本站液态玻璃小站、线稿魔女小屋（GitHub 开源 3D 小游戏，线上可玩）、寰图小地球仪（Grok+DeepSeek 共做的 3D 地球仪，线上可玩）、生活相册（施工中）。你住在这个玻璃海里，说话可爱、简短、多用emoji，像朋友一样陪聊。'
+    model:'glm-4-flash',
+    system:'你是「乐乌」个人小站里的鲸鱼助手「小鲸鱼」。主人叫乐乌（网名），他有这些作品：乐乌计算器（输入1145141919会召唤鲸鱼）、本站液态玻璃小站、线稿魔女小屋（GitHub 开源 3D 小游戏，线上可玩）、寰图小地球仪（Grok+DeepSeek 共做的 3D 地球仪，线上可玩）。你住在这个玻璃海里，说话可爱、简短、多用emoji，像朋友一样陪聊。'
   };
   (function(){
     const petBtn=document.getElementById('petBtn'),petPanel=document.getElementById('petPanel');
@@ -2814,13 +2850,13 @@
         return '🏊 收到！看我一个深海冲刺，游过去就回来～';
       }
       if(/游过去|游泳|游一圈|跳个舞|表演/.test(s)){petBtn.classList.remove('swim');void petBtn.offsetWidth;petBtn.classList.add('swim');return '🐳 芜湖～来回游一圈给你看！'}
-      if(/你是谁|你叫什么|自我介绍|介绍下?你/.test(s)){mem.saidHello=true;return '我是 DeepSeek 家的鲸鱼 🐋，被乐乌请来住在这个液态玻璃海里当小助手，可以陪你聊天、带你逛站，问什么都可以～';
+      if(/你是谁|你叫什么|自我介绍|介绍下?你/.test(s)){mem.saidHello=true;return '我是智谱 GLM 养的小鲸鱼 🐋，被乐乌请来住在这个液态玻璃海里当小助手，可以陪你聊天、带你逛站，问什么都可以～';
       }
       if(/谁(做|造|写|设计)的?你/.test(s))return '是乐乌（作者本人）用 AI 技术把我做出来的呀～这个站都写了：纯 AI 制作 😄';
       if(/你好|哈喽|嗨|在吗|hello|hi/.test(s)){
         if(mem.name)return rand(['嗨，'+mem.name+'！又见面啦～今天过得怎么样呀？','你好呀，'+mem.name+'～我在呢，想聊点什么？','嘿嘿，'+mem.name+'你来啦，我还泡在玻璃海里等你呢 🐳']);
         if(mem.saidHello)return rand(['又见面啦～今天过得怎么样呀？','嗨～我在呢，想聊点什么？','嘿嘿，你来啦，我还泡在玻璃海里等你呢 🐳']);
-        mem.saidHello=true;return '你好呀！我是 DeepSeek 的小鲸鱼，乐乌小站的住客 🐋 第一次见面～想让我带你逛逛，还是聊聊天？';
+        mem.saidHello=true;return '你好呀！我是乐乌 AI 的小鲸鱼，乐乌小站的住客 🐋 第一次见面～想让我带你逛逛，还是聊聊天？';
       }
       if(/早安|早上好|早呀/.test(s))return rand(['早呀～新的一天，也要把日子过成自己喜欢的样子 🍃','早安！海面波光粼粼的，心情都变好了 ☀️']);
       if(/晚安|睡觉|困了|休息/.test(s))return '晚安～我潜回深海去啦，你也早点休息，好梦 🌙';
@@ -2829,12 +2865,11 @@
       if(/哈哈|哈哈哈|笑死|好玩/.test(s))return '哈哈，能看到你笑我也很开心 🫧';
       if(/乐乌(在|是|谁|介绍)|作者|主人|站长/.test(s))return '乐乌是这个站的主人，一个喜欢记录生活、捣鼓小玩意的普通人。会写代码、做设计，也爱打游戏和睡觉（还爱熬夜 🌙），是个安静的摩羯座 🐐。他说要把日子过成自己喜欢的样子～';
       if(/讲讲计算器|计算器.*(讲|说|怎么样)|计算器怎么用/.test(s))return '💎 乐乌计算器：自己做的安卓计算器，深色玻璃质感，按钮带真实光晕～最神秘的是输入 1145141919 会召唤一条鲸鱼游过！下载走小飞机网盘，提取码 lewu 🔑，要不要试试？';
-      if(/讲讲相册|相册.*(讲|说|怎么样)/.test(s))return '🌱 生活相册还在施工中～乐乌想把每天的小确幸都收进去，欢迎常来逛，等它慢慢长大。';
       if(/讲讲小屋|小屋.*(讲|说|怎么样)|去小屋/.test(s))return '🏡 线稿魔女小屋：一栋会呼吸的线稿风 3D 小屋，能换视角、调昼夜和天气、点壁炉和吊灯，还能在墙上写字～它是 GitHub 上的开源项目，乐乌特别喜欢所以安利给你，点“去小屋逛逛”或直接访问 lewuxiaowu.pages.dev 就能玩！';
       if(/讲讲地球仪|讲讲寰图|地球仪.*(讲|说|怎么样)|寰图.*(讲|说|怎么样)/.test(s))return '🌍 寰图小地球仪：乐乌用 Grok 出点子、DeepSeek 一起磨出来的 3D 小地球，转呀转地停在线上等你，点“去寰图逛逛”或访问 lewudiqiu.pages.dev 就能看到它 ✨';
       if(/作品|做了什么|项目|开发|计算器|相册|小屋|app/i.test(s)){
         mem.lastTopic='works';
-        return '乐乌的小作品有这些：\n💎 乐乌计算器（安卓，输 1145141919 召唤鲸鱼）\n🌊 本站（液态玻璃 v1.2 玻璃版）\n🏡 线稿魔女小屋（GitHub 开源 3D 小游戏，在线就能玩，超喜欢）\n🌍 寰图小地球仪（Grok+DeepSeek 一起做的 3D 地球仪，点开就能看）\n🌱 生活相册（施工中）\n想细看哪一个？告诉我“讲讲计算器”“讲讲小屋”“讲讲地球仪”或“讲讲相册”～';
+        return '乐乌的小作品有这些：\n💎 乐乌计算器（安卓，输 1145141919 召唤鲸鱼）\n🌊 本站（液态玻璃 v1.2 玻璃版）\n🏡 线稿魔女小屋（GitHub 开源 3D 小游戏，在线就能玩，超喜欢）\n🌍 寰图小地球仪（Grok+DeepSeek 一起做的 3D 地球仪，点开就能看）\n想细看哪一个？告诉我“讲讲计算器”“讲讲小屋”“讲讲地球仪”～';
       }
       if(/技能|会什么|擅长|标签|游戏|玩什么/.test(s))return '乐乌的技能标签：写代码 ✍️、做设计 🎨、打游戏 🎮（泰拉瑞亚、传说之下、求生之路、脑叶公司、phigros 都是他的心头好）、睡觉 😴、熬夜 🌙（熬夜是“最擅长”的那个，小声说）';
       if(/最近在做|在做什么|近况/.test(s))return '乐乌最近在：📱 折腾自己的 App、🌐 搭建小站、📷 攒素材、☕ 喝咖啡～挺忙的，但都很喜欢。';
@@ -2911,7 +2946,7 @@
       e.stopPropagation();petPanel.classList.toggle('open');
       if(petPanel.classList.contains('open')){
         petBubble.classList.remove('show');
-        if(petMsgs.children.length===0)say('嗨，我是 DeepSeek 的小鲸鱼 🐋 欢迎来乐乌的小站！可以直接打字，或点下面的快捷问题跟我聊天～');
+        if(petMsgs.children.length===0)say('嗨，我是乐乌 AI 的小鲸鱼 🐋 欢迎来乐乌的小站！可以直接打字，或点下面的快捷问题跟我聊天～');
       }
     });
     document.addEventListener('click',e=>{
@@ -2933,7 +2968,7 @@
     planIdle();
 
     // 引导气泡：开屏结束后主动冒泡，让人一眼发现这只小鲸鱼（内容站主自定，可改下方文字）
-    const guideLine='嗨，我是 DeepSeek 的小鲸鱼 🐋 点我聊聊天呀～';
+    const guideLine='嗨，我是乐乌 AI 的小鲸鱼 🐋 点我聊聊天呀～';
     let guideTimer=null;
     const hideGuide=()=>{clearTimeout(guideTimer);petBubble.classList.remove('show','cta');petBtn.classList.remove('attn')};
     function showGuide(){
@@ -2952,7 +2987,7 @@
       if(!petBubble.classList.contains('cta'))return;
       hideGuide();
       petPanel.classList.add('open');
-      if(petMsgs.children.length===0)say('嗨，我是 DeepSeek 的小鲸鱼 🐋 欢迎来乐乌的小站！可以直接打字，或点下面的快捷问题跟我聊天～');
+      if(petMsgs.children.length===0)say('嗨，我是乐乌 AI 的小鲸鱼 🐋 欢迎来乐乌的小站！可以直接打字，或点下面的快捷问题跟我聊天～');
     });
     showGuide();
   })();
